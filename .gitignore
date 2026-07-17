@@ -1,0 +1,10 @@
+credentials.json
+token.json
+senders.json
+filters_created.json
+unsubscribed.json
+
+__pycache__/
+*.pyc
+.venv/
+venv/
