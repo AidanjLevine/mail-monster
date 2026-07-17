@@ -22,6 +22,17 @@ Every attempt (success or failure) is logged to unsubscribed.json (email, url, s
 timestamp) as an audit trail. A 2xx response is treated as accepted, not as a
 guarantee the sender honors it.
 
+Phase 4 is complete: backlog_cli.py lets the user select senders fresh from senders.json
+and sweep their EXISTING inbox messages (not just future mail). It fetches a live inbox
+count per sender at preview time (never trusts the stale senders.json count) via
+from:<email> in:inbox, then either archives (default: removeLabelIds ["INBOX"], batched
+via batchModify) or trashes (opt-in via --trash, one users.messages.trash call per
+message since Gmail has no batch-trash endpoint) matching messages. Trash moves mail to
+Gmail's Trash (recoverable for about 30 days), never permanent deletion; batchDelete and
+messages.delete are never used. All Gmail API calls retry with exponential backoff on
+429/500/502/503. Every sweep is logged to backlog_swept.json (sender email, action,
+messages affected, any per-sender errors, timestamp), written incrementally.
+
 A friendlier web UI comes after the core works.
 
 ## Architecture rule
@@ -33,11 +44,11 @@ logic. New phases should add core functions and thin interface code around them,
 not rewrite existing core logic.
 
 ## Safety rules
-- Never commit credentials.json, token.json, senders.json, filters_created.json, or
-  unsubscribed.json.
+- Never commit credentials.json, token.json, senders.json, filters_created.json,
+  unsubscribed.json, or backlog_swept.json.
 - Never widen the OAuth scope beyond what the current phase needs.
-- Always ask before adding any code that modifies, deletes, or sends mail, or that
-  archives/modifies existing messages already in the inbox.
+- Always ask before adding any code that sends mail or that permanently deletes
+  anything (batchDelete, messages.delete are never to be used).
 - Phase 1 is strictly read-only: gmail.readonly scope only, no write actions.
 - Phase 2 holds gmail.readonly plus gmail.settings.basic (the scope for managing
   filters). It is authorized only to create Gmail filters, and only for future mail;
@@ -49,6 +60,14 @@ not rewrite existing core logic.
   mailto unsubscribes, plain-link unsubscribes, or send email. Nothing is sent without
   an explicit y/N confirmation from the user in unsubscribe_cli.py (or --dry-run,
   which sends nothing).
+- Phase 4 holds gmail.readonly, gmail.settings.basic, and gmail.modify. It is
+  authorized to archive (default) or trash (opt-in) EXISTING inbox messages for
+  selected senders, in backlog_cli.py only. Archive is the only default action.
+  Trash requires both --trash on the command line AND typing the word TRASH at a
+  second interactive confirmation; without both, the tool archives instead. Trash
+  moves mail to Gmail's Trash (recoverable ~30 days), it is never permanent
+  deletion. Nothing is acted on without the standard y/N confirmation (or
+  --dry-run, which acts on nothing but still shows live counts).
 
 ## Working preferences
 - Keep changes concise and targeted, one issue at a time rather than large rewrites.

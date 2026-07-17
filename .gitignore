@@ -3,6 +3,7 @@ token.json
 senders.json
 filters_created.json
 unsubscribed.json
+backlog_swept.json
 
 __pycache__/
 *.pyc
