@@ -134,3 +134,48 @@ def sweep_sender(
         progress_callback(f"{email}: {affected}/{len(ids)} {PAST_TENSE[action]}")
 
     return SweepResult(email, action, affected, errors)
+
+
+def _intersect_with_live_inbox(service, email: str, message_ids: list[str]) -> list[str]:
+    live_ids = set(_list_inbox_message_ids(service, email))
+    return [mid for mid in message_ids if mid in live_ids]
+
+
+def count_inbox_messages_from_ids(service, email: str, message_ids: list[str]) -> int:
+    return len(_intersect_with_live_inbox(service, email, message_ids))
+
+
+def preview_sweep_by_ids(
+    service,
+    records: list[SenderRecord],
+    progress_callback: Callable[[str], None] | None = None,
+) -> list[SweepPreview]:
+    previews = []
+    for record in records:
+        count = count_inbox_messages_from_ids(service, record.email, record.message_ids)
+        if progress_callback:
+            progress_callback(f"{record.display_name} <{record.email}>: {count} in inbox (sample)")
+        previews.append(SweepPreview(record.email, record.display_name, count))
+    return previews
+
+
+def sweep_sender_by_ids(
+    service,
+    email: str,
+    message_ids: list[str],
+    action: str,
+    progress_callback: Callable[[str], None] | None = None,
+) -> SweepResult:
+    target_ids = _intersect_with_live_inbox(service, email, message_ids)
+    if not target_ids:
+        return SweepResult(email, action, 0, [])
+
+    if action == "trash":
+        affected, errors = _trash_ids(service, target_ids)
+    else:
+        affected, errors = _archive_ids(service, target_ids)
+
+    if progress_callback:
+        progress_callback(f"{email}: {affected}/{len(target_ids)} {PAST_TENSE[action]}")
+
+    return SweepResult(email, action, affected, errors)

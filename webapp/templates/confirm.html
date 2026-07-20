@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Confirm{% endblock %}
+{% block body %}
+<h1>Confirm before cleaning</h1>
+
+{% if preview.scope == "sample_only" %}
+  <p class="callout-info">
+    Scope: sample only. You chose to act only on the messages found during scanning.
+    The archive and trash counts below reflect only those sampled messages that are
+    still in your inbox right now, not your full inbox history from these senders.
+  </p>
+{% else %}
+  <p class="callout-info">
+    Scope: full inbox (default). The archive and trash counts below are the full
+    number of messages currently in your inbox from each sender, not just what was
+    scanned. This can be more than the number found during scanning, since scanning
+    is only a sample used to find and rank senders.
+  </p>
+{% endif %}
+
+<div class="summary-box">
+  <p>Unsubscribe: {{ preview.unsubscribe_count }} senders</p>
+  {% if preview.unsubscribe_skipped %}
+    <p class="note">
+      {{ preview.unsubscribe_skipped|length }} selected sender(s) are not one-click
+      eligible and will be skipped:
+      {% for p in preview.unsubscribe_skipped %}{{ p.display_name }} ({{ p.reason }}){% if not loop.last %}, {% endif %}{% endfor %}
+    </p>
+  {% endif %}
+  <p>Archive: {{ preview.archive_sender_count }} senders, {{ preview.archive_message_count }} messages</p>
+  <p>Trash: {{ preview.trash_sender_count }} senders, {{ preview.trash_message_count }} messages</p>
+</div>
+
+{% if preview.trash_sender_count > 0 %}
+<div class="trash-warning">
+  <p><strong>Warning:</strong> trashing moves mail to Gmail Trash. It is recoverable
+     for about 30 days, after which Google permanently deletes it. This tool never
+     uses permanent delete directly, but Trash is not the same as Archive.</p>
+  <p>Senders that will be trashed:</p>
+  <ul>
+    {% for p in preview.trash_previews %}
+      <li>{{ p.display_name }} ({{ p.count }} messages)</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if trash_error %}
+  <p class="error">{{ trash_error }}</p>
+{% endif %}
+
+<form method="post" action="{{ url_for('confirm_run_start') }}" id="confirm-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if preview.trash_sender_count > 0 %}
+    <label for="typed_trash">Type TRASH to confirm trashing:</label>
+    <input type="text" id="typed_trash" name="typed_trash" autocomplete="off">
+  {% endif %}
+  <button type="submit" id="confirm-btn" class="btn-primary{% if preview.trash_sender_count > 0 %} btn-danger{% endif %}" {% if preview.trash_sender_count > 0 %}disabled{% endif %}>Confirm and clean</button>
+</form>
+
+<a href="{{ url_for('clean_table') }}" class="link-quiet">Back to table</a>
+
+{% if preview.trash_sender_count > 0 %}
+<script src="{{ url_for('static', filename='confirm.js') }}"></script>
+{% endif %}
+{% endblock %}

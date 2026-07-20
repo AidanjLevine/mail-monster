@@ -33,7 +33,42 @@ messages.delete are never used. All Gmail API calls retry with exponential backo
 429/500/502/503. Every sweep is logged to backlog_swept.json (sender email, action,
 messages affected, any per-sender errors, timestamp), written incrementally.
 
-A friendlier web UI comes after the core works.
+Phase 5 is in progress: a local Flask web UI (webapp/, run_webapp.py) is a thin
+interface layer over the exact same core functions the CLIs use. It adds no new Gmail
+scope beyond phase 4's (readonly, settings.basic, modify already cover scanning,
+unsubscribing, archiving, and trashing). It binds to 127.0.0.1 only and is never to be
+exposed on a public host. CSRF protection (Flask-WTF) covers every state-changing POST.
+A rescan through the web UI overwrites senders.json exactly like the CLI does; the
+append-only audit logs (filters_created.json, unsubscribed.json, backlog_swept.json)
+are untouched by a rescan. The final action-execution step (/confirm/run/execute) is
+currently a non-destructive stub while the surrounding flow is being built and tested;
+it will be wired to the real core actions in a later step, at which point this note
+should be updated.
+
+The web UI's confirmation page offers a scope choice for archive/trash actions:
+- Full inbox (default): acts on every message currently in the inbox from a selected
+  sender (from:<email> in:inbox), same as backlog_cli.py. This is the real, current
+  backlog and can be larger than what was scanned, since scanning is only a sample
+  used to find and rank senders.
+- Sample only (opt-in): acts only on the specific messages that were part of the scan
+  sample for that sender. To support this, SenderRecord now carries message_ids (the
+  Gmail ids of the messages that were scanned into it). Both the preview and the
+  action intersect that list with the live inbox at the time they run
+  (preview_sweep_by_ids, sweep_sender_by_ids in core/backlog.py), so a sampled message
+  that was already archived or trashed some other way is simply skipped, never
+  double-counted or erroneously retried.
+This scope choice is webapp-only for now; backlog_cli.py keeps its original
+always-full-inbox behavior.
+
+The web UI has a light visual theme in place (Google-inspired, not a clone: no Google
+logo/brand marks/Product Sans, just a calm neutral palette with sparing blue/red/
+yellow/green accents, Inter via Google Fonts, soft rounded cards, light row separators
+instead of heavy gridlines). Every color lives in a CSS variable in :root in
+webapp/static/style.css; no rule hardcodes a hex value. Dark mode is not implemented
+yet but is a planned drop-in: a future @media (prefers-color-scheme: dark) block just
+needs to redefine the same :root variables, no other CSS or template changes required.
+Meaning is never conveyed by color alone (e.g. the "not one-click eligible" badge
+carries its own text label, not just a color).
 
 ## Architecture rule
 Core logic stays separate from the interface. Authentication, scanning, and analysis
@@ -68,6 +103,11 @@ not rewrite existing core logic.
   moves mail to Gmail's Trash (recoverable ~30 days), it is never permanent
   deletion. Nothing is acted on without the standard y/N confirmation (or
   --dry-run, which acts on nothing but still shows live counts).
+- Phase 5 (the web UI) adds no scope beyond phase 4's. The Flask server must only
+  ever bind to 127.0.0.1, never 0.0.0.0 or any public interface. Every state-changing
+  route requires a valid CSRF token. The action-execution step is currently a stub;
+  do not wire it to real unsubscribe/archive/trash calls without explicit
+  instruction to do so.
 
 ## Working preferences
 - Keep changes concise and targeted, one issue at a time rather than large rewrites.

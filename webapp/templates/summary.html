@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Summary{% endblock %}
+{% block body %}
+<h1>Done</h1>
+
+{% if results.stubbed %}
+  <p class="callout-info">Stage A build: actions were not actually performed yet. This is a
+     placeholder summary to verify the flow end to end before real actions are wired
+     up.</p>
+{% endif %}
+
+<div class="stats-box">
+  <p>Unsubscribed: {{ results.unsubscribed|length }}</p>
+  <p>Archived: {{ results.archived|length }}</p>
+  <p>Trashed: {{ results.trashed|length }}</p>
+</div>
+
+{% if results.unsubscribe_failures %}
+<div class="failures">
+  <h2>Failed unsubscribes</h2>
+  <ul>
+    {% for f in results.unsubscribe_failures %}
+      <li>{{ f.display_name }} ({{ f.email }}): {{ f.error }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="summary-actions">
+  <a href="{{ url_for('summary_download') }}" class="btn-primary">Get full summary</a>
+  <a href="{{ url_for('home') }}" class="btn-secondary">Return</a>
+</div>
+{% endblock %}

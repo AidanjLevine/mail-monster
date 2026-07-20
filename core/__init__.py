@@ -1,4 +1,13 @@
-from .backlog import SweepPreview, SweepResult, count_inbox_messages, preview_sweep, sweep_sender
+from .backlog import (
+    SweepPreview,
+    SweepResult,
+    count_inbox_messages,
+    count_inbox_messages_from_ids,
+    preview_sweep,
+    preview_sweep_by_ids,
+    sweep_sender,
+    sweep_sender_by_ids,
+)
 from .filters import PlannedFilter, create_archive_filter, list_existing_filters, plan_filters
 from .models import SenderRecord
 from .pipeline import scan_inbox
@@ -35,8 +44,11 @@ __all__ = [
     "SweepPreview",
     "SweepResult",
     "count_inbox_messages",
+    "count_inbox_messages_from_ids",
     "preview_sweep",
+    "preview_sweep_by_ids",
     "sweep_sender",
+    "sweep_sender_by_ids",
     "append_backlog_record",
     "load_backlog_records",
 ]

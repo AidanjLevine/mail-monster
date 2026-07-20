@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Review senders{% endblock %}
+{% block body %}
+<a href="{{ url_for('restart') }}" class="back-link">Restart</a>
+<h1>Review senders</h1>
+<p>{{ rows|length }} senders found. Choose an action for each, then click Clean.</p>
+
+<div class="sort-controls">
+  Sort by:
+  <button type="button" class="chip-btn" data-sort="name">Name</button>
+  <button type="button" class="chip-btn" data-sort="date">Most recent date</button>
+  <button type="button" class="chip-btn" data-sort="count">Message count</button>
+</div>
+
+<form method="post" action="{{ url_for('confirm_collect') }}" id="clean-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="table-card">
+  <table id="sender-table">
+    <thead>
+      <tr>
+        <th>Sender</th>
+        <th>Email</th>
+        <th>Count</th>
+        <th>Last received</th>
+        <th>
+          Unsubscribe
+          <div class="col-toggle" data-col="unsubscribe">
+            <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
+            <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
+          </div>
+        </th>
+        <th>
+          Archive
+          <div class="col-toggle" data-col="archive">
+            <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
+            <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
+          </div>
+        </th>
+        <th>
+          Trash
+          <div class="col-toggle" data-col="trash">
+            <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
+            <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
+          </div>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr data-name="{{ row.display_name|lower }}" data-date="{{ row.last_received_sort }}" data-count="{{ row.count }}">
+        <td>{{ row.display_name }}</td>
+        <td>
+          {{ row.email }}
+          {% if not row.eligible %}<span class="badge">not one-click eligible</span>{% endif %}
+        </td>
+        <td>{{ row.count }}</td>
+        <td>{{ row.last_received }}</td>
+        <td><input type="checkbox" class="toggle-unsubscribe" name="row-{{ loop.index0 }}-unsubscribe" {% if row.unsubscribe %}checked{% endif %}></td>
+        <td><input type="checkbox" class="toggle-archive" name="row-{{ loop.index0 }}-archive" {% if row.archive %}checked{% endif %}></td>
+        <td><input type="checkbox" class="toggle-trash" name="row-{{ loop.index0 }}-trash" {% if row.trash %}checked{% endif %}></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <div class="scope-control">
+    <p><strong>Scope for archive and trash actions:</strong></p>
+    <label>
+      <input type="radio" name="scope" value="full_inbox" {% if scope != "sample_only" %}checked{% endif %}>
+      Act on all matching mail currently in my inbox (recommended)
+    </label>
+    <label>
+      <input type="radio" name="scope" value="sample_only" {% if scope == "sample_only" %}checked{% endif %}>
+      Only act on the messages from my scan sample
+    </label>
+  </div>
+
+  <button type="submit" class="btn-primary">Clean</button>
+</form>
+
+<script src="{{ url_for('static', filename='clean.js') }}"></script>
+{% endblock %}

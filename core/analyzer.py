@@ -72,6 +72,7 @@ def analyze_messages(messages: list[dict]) -> list[SenderRecord]:
             grouped[email_addr] = record
 
         record.count += 1
+        record.message_ids.append(message["id"])
 
         if received and (record.last_received is None or received > record.last_received):
             record.last_received = received

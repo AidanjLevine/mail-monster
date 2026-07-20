@@ -13,6 +13,7 @@ class SenderRecord:
     unsubscribe_mailto: str | None = None
     unsubscribe_url: str | None = None
     one_click_supported: bool = False
+    message_ids: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -25,6 +26,7 @@ class SenderRecord:
             "unsubscribe_mailto": self.unsubscribe_mailto,
             "unsubscribe_url": self.unsubscribe_url,
             "one_click_supported": self.one_click_supported,
+            "message_ids": self.message_ids,
         }
 
     @classmethod
@@ -40,4 +42,5 @@ class SenderRecord:
             unsubscribe_mailto=data.get("unsubscribe_mailto"),
             unsubscribe_url=data.get("unsubscribe_url"),
             one_click_supported=data.get("one_click_supported", False),
+            message_ids=data.get("message_ids", []),
         )

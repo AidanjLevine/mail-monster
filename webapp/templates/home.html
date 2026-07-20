@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Gmail Cleanup{% endblock %}
+{% block body_class %}page-home-body{% endblock %}
+{% block body %}
+<div class="page-home">
+  <div class="hero-image-placeholder">
+    <span>Placeholder image</span>
+  </div>
+  <h1>Gmail Cleanup Tool</h1>
+
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" id="scan-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="message_count">How many messages should I scan?</label><br>
+    <input type="number" id="message_count" name="message_count"
+           min="{{ min_count }}" max="{{ max_count }}" required>
+    <p class="hint">Enter a whole number between {{ min_count }} and {{ max_count }}.</p>
+    <button type="submit" id="begin-btn" disabled>Begin</button>
+  </form>
+
+  <a href="{{ url_for('instructions') }}" class="link-quiet">Instructions and Info</a>
+</div>
+<script>
+  (function () {
+    var input = document.getElementById('message_count');
+    var btn = document.getElementById('begin-btn');
+    var min = {{ min_count }};
+    var max = {{ max_count }};
+
+    function validate() {
+      var raw = input.value;
+      var value = Number(raw);
+      var valid = raw !== '' && Number.isInteger(value) && value >= min && value <= max;
+      btn.disabled = !valid;
+    }
+
+    var allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
+      'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+
+    input.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (allowedKeys.indexOf(e.key) !== -1) return;
+      if (!/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+      }
+    });
+
+    input.addEventListener('input', function () {
+      var sanitized = input.value.replace(/[^0-9]/g, '');
+      if (sanitized !== input.value) {
+        input.value = sanitized;
+      }
+      validate();
+    });
+
+    validate();
+  })();
+</script>
+{% endblock %}
