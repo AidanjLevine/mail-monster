@@ -4,7 +4,8 @@
 {% block body %}
 <div class="page-home">
   <div class="hero-image-placeholder">
-    <span>Placeholder image</span>
+    <img id="mailbox-image" src="{{ url_for('static', filename='img/Mailbox_empty.png') }}"
+         alt="mailbox, empty" width="140" height="140">
   </div>
   <h1>Gmail Cleanup Tool</h1>
 
@@ -48,15 +49,50 @@
       }
     });
 
+    // Mailbox illustration: purely visual, reads the same input but never
+    // affects validate() or the Begin button's disabled state.
+    var mailboxImg = document.getElementById('mailbox-image');
+    var MAILBOX_STATES = {
+      empty: { src: "{{ url_for('static', filename='img/Mailbox_empty.png') }}", alt: 'mailbox, empty' },
+      low: { src: "{{ url_for('static', filename='img/Mailbox_low.png') }}", alt: 'mailbox, low' },
+      medium: { src: "{{ url_for('static', filename='img/Mailbox_medium.png') }}", alt: 'mailbox, medium' },
+      full: { src: "{{ url_for('static', filename='img/Mailbox_full.png') }}", alt: 'mailbox, full' },
+      overflowing: { src: "{{ url_for('static', filename='img/Mailbox_overflowing.png') }}", alt: 'mailbox, overflowing' }
+    };
+
+    Object.keys(MAILBOX_STATES).forEach(function (key) {
+      var preload = new Image();
+      preload.src = MAILBOX_STATES[key].src;
+    });
+
+    function mailboxStateFor(value, valid) {
+      if (!valid) return 'empty';
+      if (value <= 250) return 'low';
+      if (value <= 750) return 'medium';
+      if (value <= 1500) return 'full';
+      return 'overflowing';
+    }
+
+    function updateMailbox() {
+      var raw = input.value;
+      var value = Number(raw);
+      var valid = raw !== '' && Number.isInteger(value) && value >= min && value <= max;
+      var target = MAILBOX_STATES[mailboxStateFor(value, valid)];
+      mailboxImg.src = target.src;
+      mailboxImg.alt = target.alt;
+    }
+
     input.addEventListener('input', function () {
       var sanitized = input.value.replace(/[^0-9]/g, '');
       if (sanitized !== input.value) {
         input.value = sanitized;
       }
       validate();
+      updateMailbox();
     });
 
     validate();
+    updateMailbox();
   })();
 </script>
 {% endblock %}
