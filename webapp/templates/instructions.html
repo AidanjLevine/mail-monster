@@ -2,29 +2,55 @@
 {% block title %}Instructions{% endblock %}
 {% block body %}
 <a href="{{ url_for('home') }}" class="back-link">Back</a>
-<div class="page-instructions">
-  <h1>Instructions and Info</h1>
-  <p>This tool scans your Gmail inbox using the Gmail API, via OAuth, to find the
-     senders who send you the most email, then lets you choose what to do with them.</p>
-  <ol>
-    <li>On the home page, choose how many recent messages to scan (10 to 2000).</li>
-    <li>Review the ranked list of senders and choose an action for each one.</li>
-    <li>Review an exact preview of what will happen, then confirm.</li>
-  </ol>
+<div class="instructions-layout">
+  <div class="page-instructions">
+    <h1>Instructions and Info</h1>
+    <p>This tool scans your Gmail inbox using the Gmail API, via OAuth, to find the
+       senders who send you the most email, then lets you choose what to do with them.</p>
+    <ol>
+      <li>On the home page, choose how many recent messages to scan (10 to 2000).</li>
+      <li>Review the ranked list of senders and choose an action for each one.</li>
+      <li>Review an exact preview of what will happen, then confirm.</li>
+    </ol>
 
-  <h2>What this tool can do to your account</h2>
-  <ul>
-    <li><strong>Unsubscribe:</strong> sends a one-click unsubscribe request (RFC 8058)
-        to senders that support it. It never guesses a URL and never uses mailto.</li>
-    <li><strong>Archive:</strong> removes messages from your inbox. They stay in All
-        Mail and are fully recoverable.</li>
-    <li><strong>Trash:</strong> moves messages to Gmail Trash. Recoverable for about
-        30 days, after which Google permanently deletes them. This tool never uses
-        permanent delete directly.</li>
-  </ul>
+    <h2>What this tool can do to your account</h2>
+    <ul>
+      <li><strong>Unsubscribe:</strong> sends a one-click unsubscribe request (RFC 8058)
+          to senders that support it. It never guesses a URL and never uses mailto.</li>
+      <li><strong>Archive:</strong> removes messages from your inbox. They stay in All
+          Mail and are fully recoverable.</li>
+      <li><strong>Trash:</strong> moves messages to Gmail Trash. Recoverable for about
+          30 days, after which Google permanently deletes them. This tool never uses
+          permanent delete directly.</li>
+    </ul>
 
-  <p class="warning">This acts on your real Gmail account. Nothing happens until you
-     review an exact preview and confirm it. Trashing requires typing the word TRASH
-     to confirm, on top of the normal confirmation.</p>
+    <p class="warning">This acts on your real Gmail account. Nothing happens until you
+       review an exact preview and confirm it. Trashing requires typing the word TRASH
+       to confirm, on top of the normal confirmation.</p>
+  </div>
+  <img id="monster" class="monster monster-off-right"
+       src="{{ url_for('static', filename='img/monster_walkleft.gif') }}"
+       alt="Mail Monster" width="150" height="150">
 </div>
+<script>
+  (function () {
+    var monster = document.getElementById('monster');
+    var WALK_SRC = "{{ url_for('static', filename='img/monster_walkleft.gif') }}";
+    var IDLE_SRC = "{{ url_for('static', filename='img/monster_idle.gif') }}";
+
+    [WALK_SRC, IDLE_SRC].forEach(function (src) {
+      var preload = new Image();
+      preload.src = src;
+    });
+
+    monster.addEventListener('transitionend', function () {
+      monster.src = IDLE_SRC;
+      monster.alt = 'Mail Monster';
+    });
+
+    setTimeout(function () {
+      monster.classList.remove('monster-off-right');
+    }, 700); // delay before the walk-in starts, 30% shorter than the original 1000ms
+  })();
+</script>
 {% endblock %}

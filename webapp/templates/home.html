@@ -3,11 +3,14 @@
 {% block body_class %}page-home-body{% endblock %}
 {% block body %}
 <div class="page-home">
-  <div class="hero-image-placeholder">
+  <h1 class="page-home-title">Mail Monster</h1>
+  <div class="hero-visual">
+    <img id="monster" class="monster monster-off-left"
+         src="{{ url_for('static', filename='img/monster_walkright.gif') }}"
+         alt="Mail Monster" width="150" height="150">
     <img id="mailbox-image" src="{{ url_for('static', filename='img/Mailbox_empty.png') }}"
          alt="mailbox, empty" width="140" height="140">
   </div>
-  <h1>Gmail Cleanup Tool</h1>
 
   {% if error %}
     <p class="error">{{ error }}</p>
@@ -93,6 +96,27 @@
 
     validate();
     updateMailbox();
+  })();
+</script>
+<script>
+  (function () {
+    var monster = document.getElementById('monster');
+    var WALK_SRC = "{{ url_for('static', filename='img/monster_walkright.gif') }}";
+    var IDLE_SRC = "{{ url_for('static', filename='img/monster_idle.gif') }}";
+
+    [WALK_SRC, IDLE_SRC].forEach(function (src) {
+      var preload = new Image();
+      preload.src = src;
+    });
+
+    monster.addEventListener('transitionend', function () {
+      monster.src = IDLE_SRC;
+      monster.alt = 'Mail Monster';
+    });
+
+    setTimeout(function () {
+      monster.classList.remove('monster-off-left');
+    }, 700); // delay before the walk-in starts, 30% shorter than the original 1000ms
   })();
 </script>
 {% endblock %}

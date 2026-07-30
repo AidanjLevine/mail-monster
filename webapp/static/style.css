@@ -51,6 +51,10 @@
   --shadow-md: 0 2px 6px rgba(60, 64, 67, .15);
 
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Monster walk-in slide duration (Home + Instructions). Tune here to test
+     other speeds. */
+  --monster-walk-duration: 4s;
 }
 
 /*
@@ -97,20 +101,6 @@ input[type="checkbox"], input[type="radio"] {
   height: 16px;
   cursor: pointer;
   accent-color: var(--color-primary);
-}
-
-.hero-image-placeholder {
-  width: 100%;
-  max-width: 360px;
-  height: 180px;
-  margin: 0 auto 1rem;
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-muted);
 }
 
 .hint {
@@ -473,36 +463,56 @@ tbody tr:last-child td {
 }
 
 .page-home {
-  max-width: 480px;
+  max-width: 640px;
   margin: 0 auto;
   padding: 4rem 1.5rem;
   text-align: center;
 }
 
-.page-home .hero-image-placeholder {
-  width: 100%;
-  max-width: 320px;
-  height: 160px;
-  margin: 0 auto 2rem;
-  background: var(--color-surface);
-  border: none;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+.page-home .hero-visual {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
+  gap: 0.75rem;
+  margin: 1rem auto 2.5rem;
 }
 
-.page-home .hero-image-placeholder img {
+.page-home .hero-visual img {
   object-fit: contain;
 }
 
+/* Shared monster character: walks in from off-screen, then settles into its
+   resting position. Only `transform` ever animates, so the resting position
+   is always just the element's normal, non-overlapping layout position. */
+.monster {
+  flex-shrink: 0;
+  object-fit: contain;
+  transform: translateX(0);
+  transition: transform var(--monster-walk-duration) ease-out;
+  image-rendering: pixelated;
+}
+
+.monster.monster-off-left {
+  transform: translateX(-130vw);
+}
+
+.monster.monster-off-right {
+  transform: translateX(130vw);
+}
+
 .page-home h1 {
-  font-size: 2rem;
+  font-size: 5rem;
   font-weight: 500;
   color: var(--color-text);
   margin: 0 0 2.5rem;
   letter-spacing: -0.01em;
+}
+
+.page-home-title {
+  font-family: 'DynaPuff', var(--font-family);
+  font-weight: 550;
+  font-stretch: 100%;
+  letter-spacing: normal;
 }
 
 .page-home label {
@@ -608,6 +618,18 @@ tbody tr:last-child td {
 
 .page-instructions .warning {
   margin-top: 1.5rem;
+}
+
+.instructions-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.instructions-layout .monster {
+  margin-top: 0.5rem;
 }
 
 /* =====================================================================
