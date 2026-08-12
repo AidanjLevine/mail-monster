@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Summary{% endblock %}
 {% block body %}
-<h1>Done</h1>
+<h1>Mail Monster is full and happy!</h1>
+
+<div class="summary-monster">
+  <img src="{{ url_for('static', filename='img/monster_sleeping.gif') }}"
+       alt="Mail Monster, sleeping" width="150" height="150">
+</div>
 
 {% if results.stubbed %}
   <p class="callout-info">Stage A build: actions were not actually performed yet. This is a
@@ -10,9 +15,9 @@
 {% endif %}
 
 <div class="stats-box">
-  <p>Unsubscribed: {{ results.unsubscribed|length }}</p>
-  <p>Archived: {{ results.archived|length }}</p>
-  <p>Trashed: {{ results.trashed|length }}</p>
+  <p>{{ results.unsubscribed|length }} senders scared off</p>
+  <p>{{ results.archived|sum(attribute='count') }} messages stashed</p>
+  <p>{{ results.trashed|sum(attribute='count') }} messages eaten</p>
 </div>
 
 {% if results.unsubscribe_failures %}

@@ -2,6 +2,7 @@
 {% block title %}Review senders{% endblock %}
 {% block body %}
 <a href="{{ url_for('restart') }}" class="back-link">Restart</a>
+<img id="table-peeker" class="table-peeker" src="" alt="">
 <h1>Review senders</h1>
 <p>{{ rows|length }} senders found. Choose an action for each, then click Clean.</p>
 
@@ -76,8 +77,9 @@
     </label>
   </div>
 
-  <button type="submit" class="btn-primary">Clean</button>
+  <button type="submit" class="btn-primary">Feed the Monster</button>
 </form>
 
 <script src="{{ url_for('static', filename='clean.js') }}"></script>
+<script src="{{ url_for('static', filename='table_peeker.js') }}"></script>
 {% endblock %}

@@ -194,7 +194,6 @@ input[type="checkbox"], input[type="radio"] {
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  overflow: hidden;
   margin: 1.25rem 0;
 }
 
@@ -214,6 +213,13 @@ th, td {
   border-bottom: 1px solid var(--color-border);
 }
 
+td {
+  /* Long unbroken content (real email addresses) wraps within its cell instead
+     of forcing the table wider than 100% -- .table-card has no overflow:hidden
+     to fall back on, so this is what actually keeps the right side from clipping. */
+  overflow-wrap: anywhere;
+}
+
 thead th {
   font-weight: 600;
   color: var(--color-text-muted);
@@ -221,6 +227,24 @@ thead th {
   text-transform: uppercase;
   letter-spacing: 0.03em;
   background: var(--color-surface-alt);
+}
+
+/* .table-card no longer clips overflow, so its rounded corners are recreated
+   directly on the corner cells instead of relying on overflow:hidden. */
+thead th:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+
+thead th:last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+
+tbody tr:last-child td:first-child {
+  border-bottom-left-radius: var(--radius-lg);
+}
+
+tbody tr:last-child td:last-child {
+  border-bottom-right-radius: var(--radius-lg);
 }
 
 tbody tr:hover {
@@ -328,6 +352,16 @@ tbody tr:last-child td {
   margin-right: 0.5rem;
 }
 
+.table-peeker {
+  position: absolute; /* document-relative: scrolls WITH the page, unlike position:fixed */
+  width: 128px;
+  height: 128px;
+  z-index: 5;
+  pointer-events: none; /* purely decorative, never intercepts clicks/hover */
+  image-rendering: pixelated;
+  display: none; /* revealed by table_peeker.js only once side margins are confirmed */
+}
+
 .spinner {
   width: 36px;
   height: 36px;
@@ -349,10 +383,25 @@ tbody tr:last-child td {
   font-size: 0.95rem;
 }
 
+.loading-monster {
+  display: block;
+  margin: 1rem auto;
+  image-rendering: pixelated;
+}
+
 .summary-actions {
   display: flex;
   gap: 1rem;
   margin-top: 1.5rem;
+}
+
+.summary-monster {
+  text-align: center;
+  margin: 1rem 0 1.5rem;
+}
+
+.summary-monster img {
+  image-rendering: pixelated;
 }
 
 .btn-primary, .btn-secondary {
@@ -635,6 +684,26 @@ tbody tr:last-child td {
 /* =====================================================================
    Page 3.5: Confirm
    ===================================================================== */
+
+.chase-band {
+  position: relative;
+  width: 100vw;
+  left: 50%;
+  margin-left: -50vw;
+  height: 160px;
+  overflow: hidden;
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.chase-sprite {
+  position: absolute;
+  bottom: 0;
+  left: -9999px; /* safety default; chase.js repositions immediately on load */
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+}
 
 #confirm-form label {
   display: block;

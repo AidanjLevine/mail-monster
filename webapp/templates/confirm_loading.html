@@ -2,8 +2,9 @@
 {% block title %}Preparing preview{% endblock %}
 {% block body %}
 <div class="page-loading">
-  <div class="spinner"></div>
-  <p>Preparing your confirmation preview, this may take a moment...</p>
+  <img class="loading-monster" src="{{ url_for('static', filename='img/monster_hungry.gif') }}"
+       alt="Mail Monster, hungry" width="120" height="120">
+  <p>Getting hungry...</p>
 </div>
 <form method="post" action="{{ url_for('confirm_preview_execute') }}" id="auto-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

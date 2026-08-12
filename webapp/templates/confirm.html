@@ -3,6 +3,11 @@
 {% block body %}
 <h1>Confirm before cleaning</h1>
 
+<div class="chase-band" id="chase-band">
+  <img id="chase-spam" class="chase-sprite" src="{{ url_for('static', filename='img/spam_idle.gif') }}" alt="">
+  <img id="chase-monster" class="chase-sprite" src="{{ url_for('static', filename='img/monster_walkright.gif') }}" alt="">
+</div>
+
 {% if preview.scope == "sample_only" %}
   <p class="callout-info">
     Scope: sample only. You chose to act only on the messages found during scanning.
@@ -19,7 +24,7 @@
 {% endif %}
 
 <div class="summary-box">
-  <p>Unsubscribe: {{ preview.unsubscribe_count }} senders</p>
+  <p>{{ preview.unsubscribe_count }} senders to be scared off</p>
   {% if preview.unsubscribe_skipped %}
     <p class="note">
       {{ preview.unsubscribe_skipped|length }} selected sender(s) are not one-click
@@ -27,8 +32,8 @@
       {% for p in preview.unsubscribe_skipped %}{{ p.display_name }} ({{ p.reason }}){% if not loop.last %}, {% endif %}{% endfor %}
     </p>
   {% endif %}
-  <p>Archive: {{ preview.archive_sender_count }} senders, {{ preview.archive_message_count }} messages</p>
-  <p>Trash: {{ preview.trash_sender_count }} senders, {{ preview.trash_message_count }} messages</p>
+  <p>{{ preview.archive_message_count }} messages to be stashed ({{ preview.archive_sender_count }} senders)</p>
+  <p>{{ preview.trash_message_count }} messages to be eaten ({{ preview.trash_sender_count }} senders)</p>
 </div>
 
 {% if preview.trash_sender_count > 0 %}
@@ -63,4 +68,5 @@
 {% if preview.trash_sender_count > 0 %}
 <script src="{{ url_for('static', filename='confirm.js') }}"></script>
 {% endif %}
+<script src="{{ url_for('static', filename='chase.js') }}"></script>
 {% endblock %}

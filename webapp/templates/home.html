@@ -85,6 +85,44 @@
       mailboxImg.alt = target.alt;
     }
 
+    // Monster walk-in + mood. Lives in this same scope (not a separate script)
+    // specifically so it can call the existing mailboxStateFor() above instead
+    // of duplicating the overflowing-band threshold.
+    var monster = document.getElementById('monster');
+    var WALK_SRC = "{{ url_for('static', filename='img/monster_walkright.gif') }}";
+    var IDLE_SRC = "{{ url_for('static', filename='img/monster_idle.gif') }}";
+    var EXCITED_SRC = "{{ url_for('static', filename='img/monster_excited.gif') }}";
+    var arrived = false;
+
+    [WALK_SRC, IDLE_SRC, EXCITED_SRC].forEach(function (src) {
+      var preload = new Image();
+      preload.src = src;
+    });
+
+    function updateMonsterMood() {
+      if (!arrived) return;
+      var raw = input.value;
+      var value = Number(raw);
+      var valid = raw !== '' && Number.isInteger(value) && value >= min && value <= max;
+      var isOverflowing = mailboxStateFor(value, valid) === 'overflowing';
+      if (isOverflowing) {
+        monster.src = EXCITED_SRC;
+        monster.alt = 'Mail Monster, excited';
+      } else {
+        monster.src = IDLE_SRC;
+        monster.alt = 'Mail Monster';
+      }
+    }
+
+    monster.addEventListener('transitionend', function () {
+      arrived = true;
+      updateMonsterMood();
+    });
+
+    setTimeout(function () {
+      monster.classList.remove('monster-off-left');
+    }, 700); // delay before the walk-in starts, 30% shorter than the original 1000ms
+
     input.addEventListener('input', function () {
       var sanitized = input.value.replace(/[^0-9]/g, '');
       if (sanitized !== input.value) {
@@ -92,31 +130,11 @@
       }
       validate();
       updateMailbox();
+      updateMonsterMood();
     });
 
     validate();
     updateMailbox();
-  })();
-</script>
-<script>
-  (function () {
-    var monster = document.getElementById('monster');
-    var WALK_SRC = "{{ url_for('static', filename='img/monster_walkright.gif') }}";
-    var IDLE_SRC = "{{ url_for('static', filename='img/monster_idle.gif') }}";
-
-    [WALK_SRC, IDLE_SRC].forEach(function (src) {
-      var preload = new Image();
-      preload.src = src;
-    });
-
-    monster.addEventListener('transitionend', function () {
-      monster.src = IDLE_SRC;
-      monster.alt = 'Mail Monster';
-    });
-
-    setTimeout(function () {
-      monster.classList.remove('monster-off-left');
-    }, 700); // delay before the walk-in starts, 30% shorter than the original 1000ms
   })();
 </script>
 {% endblock %}
