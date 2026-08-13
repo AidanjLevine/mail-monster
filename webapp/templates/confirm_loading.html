@@ -2,9 +2,13 @@
 {% block title %}Preparing preview{% endblock %}
 {% block body %}
 <div class="page-loading">
-  <img class="loading-monster" src="{{ url_for('static', filename='img/monster_hungry.gif') }}"
-       alt="Mail Monster, hungry" width="120" height="120">
-  <p>Getting hungry...</p>
+  <img class="loading-monster" src="{{ url_for('static', filename='img/monster_loadingcycle.gif') }}"
+       alt="Mail Monster, working" width="180" height="180">
+  <div class="loading-caption-cycle">
+    <span class="loading-caption-line">Getting hungry...</span>
+    <span class="loading-caption-line">Searching your inbox...</span>
+    <span class="loading-caption-line">Scaring off spam senders...</span>
+  </div>
 </div>
 <form method="post" action="{{ url_for('confirm_preview_execute') }}" id="auto-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

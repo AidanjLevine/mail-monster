@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Summary{% endblock %}
 {% block body %}
-<h1>Mail Monster is full and happy!</h1>
+<h1 class="summary-title">Mail Monster is full and happy!</h1>
 
 <div class="summary-monster">
   <img src="{{ url_for('static', filename='img/monster_sleeping.gif') }}"
-       alt="Mail Monster, sleeping" width="150" height="150">
+       alt="Mail Monster, sleeping" width="180" height="180">
 </div>
 
 {% if results.stubbed %}

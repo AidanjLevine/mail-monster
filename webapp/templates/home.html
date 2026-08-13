@@ -18,10 +18,11 @@
 
   <form method="post" id="scan-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="message_count">How many messages should I scan?</label><br>
+    <label for="message_count">How many emails should I look through?</label><br>
     <input type="number" id="message_count" name="message_count"
-           min="{{ min_count }}" max="{{ max_count }}" required>
-    <p class="hint">Enter a whole number between {{ min_count }} and {{ max_count }}.</p>
+           min="{{ min_count }}" max="{{ max_count }}" required
+           placeholder="Enter a number between {{ min_count }} and {{ max_count }}.">
+    <p class="hint" id="input-message"></p>
     <button type="submit" id="begin-btn" disabled>Begin</button>
   </form>
 
@@ -34,11 +35,15 @@
     var min = {{ min_count }};
     var max = {{ max_count }};
 
-    function validate() {
+    function parseCount() {
       var raw = input.value;
       var value = Number(raw);
       var valid = raw !== '' && Number.isInteger(value) && value >= min && value <= max;
-      btn.disabled = !valid;
+      return { raw: raw, value: value, valid: valid };
+    }
+
+    function validate() {
+      btn.disabled = !parseCount().valid;
     }
 
     var allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
@@ -77,10 +82,8 @@
     }
 
     function updateMailbox() {
-      var raw = input.value;
-      var value = Number(raw);
-      var valid = raw !== '' && Number.isInteger(value) && value >= min && value <= max;
-      var target = MAILBOX_STATES[mailboxStateFor(value, valid)];
+      var p = parseCount();
+      var target = MAILBOX_STATES[mailboxStateFor(p.value, p.valid)];
       mailboxImg.src = target.src;
       mailboxImg.alt = target.alt;
     }
@@ -101,10 +104,8 @@
 
     function updateMonsterMood() {
       if (!arrived) return;
-      var raw = input.value;
-      var value = Number(raw);
-      var valid = raw !== '' && Number.isInteger(value) && value >= min && value <= max;
-      var isOverflowing = mailboxStateFor(value, valid) === 'overflowing';
+      var p = parseCount();
+      var isOverflowing = mailboxStateFor(p.value, p.valid) === 'overflowing';
       if (isOverflowing) {
         monster.src = EXCITED_SRC;
         monster.alt = 'Mail Monster, excited';
@@ -119,6 +120,24 @@
       updateMonsterMood();
     });
 
+    // Contextual message below the input, freed up now that the range hint lives
+    // in the placeholder. Reuses mailboxStateFor()'s own full/overflowing bands
+    // for the "above 750" check instead of a second hardcoded threshold. The
+    // invalid/out-of-range case shows nothing here -- that guidance already
+    // lives in the placeholder, and repeating it once the user types was
+    // redundant.
+    var messageEl = document.getElementById('input-message');
+
+    function updateMessage() {
+      var p = parseCount();
+      var state = mailboxStateFor(p.value, p.valid);
+      if (p.valid && (state === 'full' || state === 'overflowing')) {
+        messageEl.textContent = 'Heads up: scanning this many emails can take a little while.';
+        return;
+      }
+      messageEl.textContent = '';
+    }
+
     setTimeout(function () {
       monster.classList.remove('monster-off-left');
     }, 700); // delay before the walk-in starts, 30% shorter than the original 1000ms
@@ -131,10 +150,12 @@
       validate();
       updateMailbox();
       updateMonsterMood();
+      updateMessage();
     });
 
     validate();
     updateMailbox();
+    updateMessage();
   })();
 </script>
 {% endblock %}

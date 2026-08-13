@@ -81,3 +81,7 @@ phases and a future web UI can reuse a scan without re-fetching from Gmail.
 This tool requests only `https://www.googleapis.com/auth/gmail.readonly` and
 never modifies, deletes, archives, or sends mail. See `CLAUDE.md` for the
 project's architecture and safety rules.
+
+## Credits
+
+All GIFS and art featured in this project was created by the developer using Piskelapp.com.

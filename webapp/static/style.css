@@ -9,39 +9,49 @@
   --color-text: #202124;
   --color-text-muted: #5f6368;
   --color-text-on-accent: #ffffff;
+  /* Fixed constant, deliberately NOT redefined in dark mode below: the right
+     text color for our light/medium accent fills (e.g. the coral danger
+     button) depends on THEIR lightness, not the page's overall theme. Using
+     --color-text here instead would flip to light text in dark mode and
+     break contrast against the still-light coral fill. */
+  --color-text-on-light-accent: #202124;
 
-  /* Accents, used sparingly */
-  --color-blue: #4285f4;
-  --color-blue-hover: #3367d6;
-  --color-red: #ea4335;
-  --color-red-hover: #c5221f;
-  --color-yellow: #fbbc04;
-  --color-green: #34a853;
+  /* Accents -- a 3-color palette, each with ONE functional role (primary/
+     identity, warning/emphasis, highlight/attention). White/neutral stays
+     dominant across the site; these are accents, not fills. Hover and
+     tint/text shades are all color-mix()-derived from these bases, so
+     retuning a base color here retunes everything downstream automatically. */
+  --color-blue: #4d92d6;
+  --color-blue-hover: color-mix(in srgb, var(--color-blue) 85%, black);
+  --color-coral: #ff6f5e;
+  --color-coral-hover: color-mix(in srgb, var(--color-coral) 85%, black);
+  --color-yellow: #ffd24d;
+  --color-yellow-hover: color-mix(in srgb, var(--color-yellow) 85%, black);
 
   /* Semantic aliases -- components reference these, not raw color names */
   --color-primary: var(--color-blue);
   --color-primary-hover: var(--color-blue-hover);
-  --color-danger: var(--color-red);
-  --color-danger-hover: var(--color-red-hover);
+  --color-danger: var(--color-coral);
+  --color-danger-hover: var(--color-coral-hover);
   --color-warning: var(--color-yellow);
-  --color-success: var(--color-green);
 
-  /* Tinted callout backgrounds and matching borders */
-  --color-info-bg: #e8f0fe;
-  --color-info-border: #aecbfa;
-  --color-danger-bg: #fce8e6;
-  --color-danger-border: #f6aea9;
-  --color-warning-bg: #fef7e0;
-  --color-warning-border: #fde293;
-  --color-success-bg: #e6f4ea;
-  --color-success-border: #a8dab5;
+  /* Tinted callout backgrounds and matching borders, derived from each base */
+  --color-info-bg: color-mix(in srgb, var(--color-blue) 12%, white);
+  --color-info-border: color-mix(in srgb, var(--color-blue) 35%, white);
+  --color-danger-bg: color-mix(in srgb, var(--color-coral) 12%, white);
+  --color-danger-border: color-mix(in srgb, var(--color-coral) 35%, white);
+  --color-warning-bg: color-mix(in srgb, var(--color-yellow) 12%, white);
+  --color-warning-border: color-mix(in srgb, var(--color-yellow) 35%, white);
 
   /* Darker variants for readable text ON TOP of the tinted backgrounds above
-     (the bright accent colors alone don't meet AA contrast for body text) */
-  --color-info-text: #1967d2;
-  --color-danger-text: #b3261e;
-  --color-warning-text: #7a5b00;
-  --color-success-text: #1e7e34;
+     or directly on white (verified via WCAG contrast math -- NOT for use on
+     the solid base color itself, which converges too close in luminance;
+     solid-accent buttons use --color-text-on-light-accent instead). Yellow
+     needs a heavier 50/50 mix instead of 55/45 to clear AA -- it's the
+     lightest of the three. */
+  --color-info-text: color-mix(in srgb, var(--color-blue) 55%, black);
+  --color-danger-text: color-mix(in srgb, var(--color-coral) 55%, black);
+  --color-warning-text: color-mix(in srgb, var(--color-yellow) 50%, black);
 
   /* Shape and elevation */
   --radius-sm: 6px;
@@ -52,26 +62,72 @@
 
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
+  /* Display fonts for personality-facing text (headers, buttons, captions).
+     Dense/tabular content (table data rows, safety/caution text, body
+     paragraphs) stays on --font-family above. --font-title (DynaPuff) is
+     reserved for the two "Mail Monster" character-name headers specifically;
+     everything else that gets a display font uses --font-display (Fredoka). */
+  --font-display: 'Fredoka', var(--font-family);
+  --font-title: 'DynaPuff', var(--font-family);
+
   /* Monster walk-in slide duration (Home + Instructions). Tune here to test
      other speeds. */
   --monster-walk-duration: 4s;
+
+  /* Shared hover/press motion for interactive elements (buttons, chips, rows,
+     toggles). Tune timing/lift/press here rather than per-rule. */
+  --transition-fast: 160ms ease;
+  --hover-lift: -2px;  /* translateY on hover */
+  --active-press: 1px; /* translateY on click, past resting position for a "press" feel */
 }
 
 /*
-  Dark theme is planned but not yet implemented. When it is, redefine the
-  variables above inside a block like:
+  Dark mode, driven purely by the OS setting -- no toggle, no JS. Every rule
+  in this file reads color from the variables above, so redefining them here
+  is a clean drop-in with no other changes needed. Light mode (the :root
+  block above) is untouched.
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --color-bg: ...;
-      --color-surface: ...;
-      ...
-    }
-  }
-
-  Every rule in this file should keep reading colors from variables (never
-  hardcoded hex) so that block is a clean drop-in with no other changes needed.
+  Accent base colors (--color-blue/--color-coral/--color-yellow) are
+  deliberately NOT redefined here: verified via WCAG contrast math that all
+  three already read well as text/accents on this dark background (5.25:1,
+  6.30:1, 11.95:1) and brightening them further only hurts button-fill text
+  contrast without a compensating benefit.
 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Base surfaces */
+    --color-bg: #1a1b1e;
+    --color-surface: #28292e;      /* lighter than bg, for card elevation */
+    --color-surface-alt: #323339;  /* lighter still, for hover/alt states */
+    --color-border: #3d3e44;
+
+    /* Text */
+    --color-text: #e8e9ea;         /* off-white, not pure white */
+    --color-text-muted: #9a9ca3;
+
+    /* Tinted callout backgrounds/borders -- mix with the dark SURFACE
+       instead of white (light mode's formula), so they read as dark-tinted
+       cards rather than pale-on-white. */
+    --color-info-bg: color-mix(in srgb, var(--color-blue) 22%, var(--color-surface));
+    --color-info-border: color-mix(in srgb, var(--color-blue) 40%, var(--color-surface));
+    --color-danger-bg: color-mix(in srgb, var(--color-coral) 22%, var(--color-surface));
+    --color-danger-border: color-mix(in srgb, var(--color-coral) 40%, var(--color-surface));
+    --color-warning-bg: color-mix(in srgb, var(--color-yellow) 22%, var(--color-surface));
+    --color-warning-border: color-mix(in srgb, var(--color-yellow) 40%, var(--color-surface));
+
+    /* Callout text -- mix with WHITE instead of black, so it stays light
+       enough to read on the dark tints above (verified 5.88-6.69:1 against
+       their own tint backgrounds). */
+    --color-info-text: color-mix(in srgb, var(--color-blue) 55%, white);
+    --color-danger-text: color-mix(in srgb, var(--color-coral) 55%, white);
+    --color-warning-text: color-mix(in srgb, var(--color-yellow) 55%, white);
+
+    /* Darker/more opaque than light mode's shadows -- a light-grey shadow at
+       low opacity barely registers against an already-dark surface. */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow-md: 0 2px 6px rgba(0, 0, 0, .5);
+  }
+}
 
 body {
   font-family: var(--font-family);
@@ -88,12 +144,18 @@ h1 {
   font-size: 1.65rem;
   font-weight: 500;
   letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  /* Blue is the default page-header color (primary/identity, "used most").
+     Pages with a more specific meaning override this: .summary-title (still
+     blue, but DynaPuff -- see below) and .error-title (coral, error state). */
+  color: var(--color-primary);
 }
 
 h2 {
   font-size: 1.15rem;
   font-weight: 600;
   margin-top: 2rem;
+  font-family: var(--font-display);
 }
 
 input[type="checkbox"], input[type="radio"] {
@@ -101,6 +163,11 @@ input[type="checkbox"], input[type="radio"] {
   height: 16px;
   cursor: pointer;
   accent-color: var(--color-primary);
+  transition: transform var(--transition-fast);
+}
+
+input[type="checkbox"]:hover, input[type="radio"]:hover {
+  transform: scale(1.15);
 }
 
 .hint {
@@ -135,8 +202,11 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 .warning {
-  background: var(--color-warning-bg);
-  border: 1px solid var(--color-warning-border);
+  /* Despite the class name, this is used for genuinely cautionary content
+     (real-account consequences, trash confirmation) -- mapped to the coral
+     warning/emphasis role, not yellow's gentle-highlight role. */
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-md);
   padding: 1rem 1.25rem;
   color: var(--color-text);
@@ -183,6 +253,7 @@ input[type="checkbox"], input[type="radio"] {
 .summary-box p, .stats-box p {
   margin: 0.6rem 0;
   font-size: 0.95rem;
+  font-family: var(--font-display);
 }
 
 .summary-box p + p, .stats-box p + p {
@@ -227,6 +298,9 @@ thead th {
   text-transform: uppercase;
   letter-spacing: 0.03em;
   background: var(--color-surface-alt);
+  /* Header labels only -- tbody data rows stay on --font-family so column
+     widths keep tracking the actual data (emails/names), not header text. */
+  font-family: var(--font-display);
 }
 
 /* .table-card no longer clips overflow, so its rounded corners are recreated
@@ -245,6 +319,10 @@ tbody tr:last-child td:first-child {
 
 tbody tr:last-child td:last-child {
   border-bottom-right-radius: var(--radius-lg);
+}
+
+tbody tr {
+  transition: background var(--transition-fast);
 }
 
 tbody tr:hover {
@@ -266,7 +344,7 @@ tbody tr:last-child td {
   text-align: center;
 }
 
-.toggle-unsubscribe { accent-color: var(--color-success); }
+.toggle-unsubscribe { accent-color: var(--color-primary); }
 .toggle-archive { accent-color: var(--color-primary); }
 .toggle-trash { accent-color: var(--color-danger); }
 
@@ -293,6 +371,10 @@ tbody tr:last-child td {
   gap: 0.3rem;
 }
 
+.table-intro {
+  font-family: var(--font-display);
+}
+
 .sort-controls {
   margin: 1.25rem 0;
   display: flex;
@@ -306,20 +388,25 @@ tbody tr:last-child td {
 .chip-btn {
   display: inline-block;
   padding: 0.35rem 0.85rem;
-  font-family: var(--font-family);
+  font-family: var(--font-display);
   font-size: 0.82rem;
-  font-weight: 500;
+  font-weight: 450; /* Fredoka, 10% lighter than the standard 500 button weight */
   color: var(--color-text-muted);
   background: var(--color-surface-alt);
   border: none;
   border-radius: 999px;
   cursor: pointer;
-  transition: background .15s ease, color .15s ease;
+  transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
 
 .chip-btn:hover {
   background: var(--color-border);
   color: var(--color-text);
+  transform: translateY(var(--hover-lift));
+}
+
+.chip-btn:active {
+  transform: translateY(var(--active-press));
 }
 
 .chip-btn-small {
@@ -338,6 +425,15 @@ tbody tr:last-child td {
 .scope-control p {
   margin: 0 0 0.6rem;
   font-size: 0.9rem;
+  font-family: var(--font-display);
+}
+
+/* Fredoka's bold (browser default 700 for <strong>) reads as 600 instead --
+   only where the surrounding text is actually Fredoka. .trash-warning's
+   "Warning:" <strong> is NOT included here -- it stays on the body font. */
+.scope-control p strong,
+.page-instructions li strong {
+  font-weight: 600;
 }
 
 .scope-control label {
@@ -362,31 +458,57 @@ tbody tr:last-child td {
   display: none; /* revealed by table_peeker.js only once side margins are confirmed */
 }
 
-.spinner {
-  width: 36px;
-  height: 36px;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin: 2rem auto;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
 .page-loading {
   text-align: center;
   margin-top: 4rem;
   color: var(--color-text-muted);
-  font-size: 0.95rem;
+  font-size: 1.06875rem; /* 1.425rem - 25% */
+  font-weight: 700;
 }
 
 .loading-monster {
   display: block;
   margin: 1rem auto;
   image-rendering: pixelated;
+}
+
+.loading-caption-cycle {
+  position: relative;
+  height: 1.4em; /* room for one line; the three spans stack absolutely inside it */
+}
+
+.loading-caption-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  opacity: 0;
+  font-family: var(--font-display);
+  animation-duration: 9.36s; /* monster_loadingcycle.gif's real measured loop length
+                                 (72 frames at 130ms each, 24 frames per pose) */
+  animation-iteration-count: infinite;
+}
+
+.loading-caption-line:nth-child(1) { animation-name: loading-caption-1; }
+.loading-caption-line:nth-child(2) { animation-name: loading-caption-2; }
+.loading-caption-line:nth-child(3) { animation-name: loading-caption-3; }
+
+/* Each keyframe spans the full 9.36s cycle with its own even 1/3 (3.12s) visible
+   window; adjacent percentage stops keep the handoff a near-instant cut, not a fade. */
+@keyframes loading-caption-1 {
+  0%, 33.32% { opacity: 1; }
+  33.33%, 100% { opacity: 0; }
+}
+
+@keyframes loading-caption-2 {
+  0%, 33.32% { opacity: 0; }
+  33.33%, 66.65% { opacity: 1; }
+  66.66%, 100% { opacity: 0; }
+}
+
+@keyframes loading-caption-3 {
+  0%, 66.65% { opacity: 0; }
+  66.66%, 100% { opacity: 1; }
 }
 
 .summary-actions {
@@ -404,16 +526,32 @@ tbody tr:last-child td {
   image-rendering: pixelated;
 }
 
+.summary-title {
+  color: var(--color-primary); /* green dropped from the palette -- blue now
+                                   covers this success moment too */
+  font-family: var(--font-title); /* matches the home page's "Mail Monster" title */
+  font-weight: 550;
+  font-stretch: 100%;
+  letter-spacing: normal;
+  text-align: center;
+}
+
+.error-title {
+  color: var(--color-danger); /* overrides the default blue h1 -- this page is an
+                                  error state */
+}
+
 .btn-primary, .btn-secondary {
   display: inline-block;
   padding: 0.65rem 1.5rem;
-  font-family: var(--font-family);
+  font-family: var(--font-display);
   font-size: 0.95rem;
-  font-weight: 500;
+  font-weight: 450; /* Fredoka, 10% lighter than the standard 500 button weight */
   text-decoration: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background .15s ease, box-shadow .15s ease, border-color .15s ease;
+  transition: background var(--transition-fast), box-shadow var(--transition-fast),
+    border-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .btn-primary {
@@ -426,6 +564,7 @@ tbody tr:last-child td {
 .btn-primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
   box-shadow: var(--shadow-md);
+  transform: translateY(var(--hover-lift));
 }
 
 .btn-primary:disabled {
@@ -437,6 +576,13 @@ tbody tr:last-child td {
 
 .btn-primary.btn-danger {
   background: var(--color-danger);
+  /* Coral is too light for white text at button-label size (verified ~2.7:1,
+     needs 4.5:1) -- fixed dark text clears it comfortably (~5.9:1). The
+     hue-derived --color-danger-text is NOT used here: it's tuned for use on
+     white/pale backgrounds, not on this solid saturated background.
+     --color-text-on-light-accent (not --color-text) so this stays correct in
+     dark mode too, where --color-text flips to light. */
+  color: var(--color-text-on-light-accent);
 }
 
 .btn-primary.btn-danger:hover:not(:disabled) {
@@ -452,6 +598,12 @@ tbody tr:last-child td {
 .btn-secondary:hover {
   background: var(--color-surface-alt);
   border-color: var(--color-text-muted);
+  transform: translateY(var(--hover-lift));
+}
+
+.btn-primary:active:not(:disabled),
+.btn-secondary:active {
+  transform: translateY(var(--active-press));
 }
 
 .link-quiet {
@@ -460,7 +612,7 @@ tbody tr:last-child td {
   color: var(--color-text-muted);
   text-decoration: none;
   border-bottom: 1px solid transparent;
-  transition: color .15s ease, border-color .15s ease;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .link-quiet:hover {
@@ -475,6 +627,7 @@ tbody tr:last-child td {
   font-weight: 500;
   color: var(--color-text-muted);
   text-decoration: none;
+  transition: color var(--transition-fast);
 }
 
 .back-link:hover {
@@ -482,8 +635,10 @@ tbody tr:last-child td {
 }
 
 .failures {
-  background: var(--color-warning-bg);
-  border: 1px solid var(--color-warning-border);
+  /* Reporting failed unsubscribes -- mapped to coral (error/failure state),
+     not yellow's gentle-highlight role. */
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-md);
   padding: 1rem 1.25rem;
   margin: 1.25rem 0;
@@ -492,7 +647,7 @@ tbody tr:last-child td {
 .failures h2 {
   margin-top: 0;
   font-size: 1rem;
-  color: var(--color-warning-text);
+  color: var(--color-danger-text);
 }
 
 .failures ul {
@@ -514,7 +669,7 @@ tbody tr:last-child td {
 .page-home {
   max-width: 640px;
   margin: 0 auto;
-  padding: 4rem 1.5rem;
+  padding: 2rem 1.5rem 4rem 1.5rem; /* top halved (was 4rem all around); right/bottom/left unchanged */
   text-align: center;
 }
 
@@ -552,13 +707,13 @@ tbody tr:last-child td {
 .page-home h1 {
   font-size: 5rem;
   font-weight: 500;
-  color: var(--color-text);
+  color: var(--color-primary); /* the app's identity color -- also the monster's own color */
   margin: 0 0 2.5rem;
   letter-spacing: -0.01em;
 }
 
 .page-home-title {
-  font-family: 'DynaPuff', var(--font-family);
+  font-family: var(--font-title);
   font-weight: 550;
   font-stretch: 100%;
   letter-spacing: normal;
@@ -569,6 +724,7 @@ tbody tr:last-child td {
   font-size: 0.95rem;
   color: var(--color-text-muted);
   margin-bottom: 0.75rem;
+  font-family: var(--font-display);
 }
 
 .page-home input[type="number"] {
@@ -589,33 +745,50 @@ tbody tr:last-child td {
 .page-home input[type="number"]:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(66, 133, 244, .2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.page-home input[type="number"]::placeholder {
+  font-size: 0.7rem; /* the full sentence measured 206-219px across test fonts at this
+                         size, vs ~245px available inside the box (280px max-width minus
+                         padding) -- comfortable margin without widening the input */
 }
 
 .page-home .hint {
   font-size: 0.82rem;
-  color: var(--color-text-muted);
+  /* Only ever shows the large-scan "heads up" note (or nothing) now, so it's
+     always safe to color it as the highlight/attention role. */
+  color: var(--color-warning-text);
   margin: 0.6rem 0 1.75rem;
+  min-height: 1.312rem; /* = font-size(0.82rem) x inherited line-height(1.6), i.e.
+                            exactly one line's natural height -- reserves the space
+                            whether empty or showing a message, so the Begin button
+                            never shifts */
 }
 
 .page-home #begin-btn {
   display: inline-block;
   padding: 0.65rem 2.25rem;
   font-size: 1rem;
-  font-weight: 500;
-  font-family: var(--font-family);
+  font-weight: 450; /* Fredoka, 10% lighter than the standard 500 button weight */
+  font-family: var(--font-display);
   color: var(--color-text-on-accent);
   background: var(--color-primary);
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: background .15s ease, box-shadow .15s ease;
+  transition: background var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 
 .page-home #begin-btn:hover:not(:disabled) {
   background: var(--color-primary-hover);
   box-shadow: var(--shadow-md);
+  transform: translateY(var(--hover-lift));
+}
+
+.page-home #begin-btn:active:not(:disabled) {
+  transform: translateY(var(--active-press));
 }
 
 .page-home #begin-btn:disabled {
@@ -626,7 +799,9 @@ tbody tr:last-child td {
 }
 
 .page-home .error {
-  color: var(--color-danger);
+  /* --color-danger-text, not the saturated --color-danger -- coral-as-text on
+     the white page background was only ~2.7:1 contrast, well under AA. */
+  color: var(--color-danger-text);
   font-weight: 500;
   font-size: 0.9rem;
   background: none;
@@ -653,6 +828,13 @@ tbody tr:last-child td {
   font-size: 0.95rem;
   line-height: 1.7;
   color: var(--color-text);
+}
+
+/* Fredoka across the instructions page, except the safety-critical .warning
+   box (stays on the body font, same as elsewhere on the site). */
+.page-instructions p:not(.warning),
+.page-instructions li {
+  font-family: var(--font-display);
 }
 
 .page-instructions ol,
@@ -728,7 +910,7 @@ tbody tr:last-child td {
 #typed_trash:focus {
   outline: none;
   border-color: var(--color-danger);
-  box-shadow: 0 0 0 3px rgba(234, 67, 53, .18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 18%, transparent);
 }
 
 #confirm-form {
