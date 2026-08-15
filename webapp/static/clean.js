@@ -1,10 +1,9 @@
 document.addEventListener('DOMContentLoaded', function () {
-  var table = document.getElementById('sender-table');
-  if (!table) return;
-  var tbody = table.querySelector('tbody');
+  var tables = Array.prototype.slice.call(document.querySelectorAll('.sender-table'));
+  if (!tables.length) return;
 
-  function getRows() {
-    return Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+  function getRows(table) {
+    return Array.prototype.slice.call(table.querySelector('tbody').querySelectorAll('tr'));
   }
 
   var sortConfigs = {
@@ -22,6 +21,8 @@ document.addEventListener('DOMContentLoaded', function () {
     ]
   };
 
+  // One shared set of sort controls, but each click sorts EVERY table's rows
+  // independently -- the two groups never merge into a single sorted list.
   document.querySelectorAll('[data-sort]').forEach(function (btn) {
     var key = btn.dataset.sort;
     var stepIndex = -1;
@@ -31,9 +32,12 @@ document.addEventListener('DOMContentLoaded', function () {
       var config = sortConfigs[key][stepIndex];
       btn.textContent = config.label;
 
-      var rows = getRows();
-      rows.sort(config.cmp);
-      rows.forEach(function (row) { tbody.appendChild(row); });
+      tables.forEach(function (table) {
+        var tbody = table.querySelector('tbody');
+        var rows = getRows(table);
+        rows.sort(config.cmp);
+        rows.forEach(function (row) { tbody.appendChild(row); });
+      });
     });
   });
 
@@ -47,18 +51,24 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  getRows().forEach(function (row) {
-    var archive = row.querySelector('.toggle-archive');
-    var trash = row.querySelector('.toggle-trash');
-    archive.addEventListener('change', function () { enforceExclusivity(row, archive); });
-    trash.addEventListener('change', function () { enforceExclusivity(row, trash); });
+  tables.forEach(function (table) {
+    getRows(table).forEach(function (row) {
+      var archive = row.querySelector('.toggle-archive');
+      var trash = row.querySelector('.toggle-trash');
+      archive.addEventListener('change', function () { enforceExclusivity(row, archive); });
+      trash.addEventListener('change', function () { enforceExclusivity(row, trash); });
+    });
   });
 
+  // Per-group "All on/off": scoped to the specific table each button's own
+  // header lives in, via closest('.sender-table') -- this is the core safety
+  // property, acting on the Bulk group never touches the Other group.
   document.querySelectorAll('.col-toggle button').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var col = btn.closest('.col-toggle').dataset.col;
       var value = btn.dataset.value === 'on';
-      getRows().forEach(function (row) {
+      var table = btn.closest('.sender-table');
+      getRows(table).forEach(function (row) {
         var checkbox = row.querySelector('.toggle-' + col);
         checkbox.checked = value;
         if (value && (col === 'archive' || col === 'trash')) {

@@ -100,10 +100,16 @@ def register_routes(app):
         records = run["records"]
         selections = run.get("selections") or {}
         rows = []
-        for record in records:
+        for i, record in enumerate(records):
             sel = selections.get(record.email, {})
+            eligible = is_one_click_eligible(record)
+            # Bulk (one-click eligible) senders keep the existing safe bulk defaults.
+            # Other senders default fully off so nothing acts on a possibly-personal
+            # contact unless the user deliberately turns it on.
+            default_on = eligible
             rows.append(
                 {
+                    "index": i,
                     "email": record.email,
                     "display_name": record.display_name or record.email,
                     "count": record.count,
@@ -113,9 +119,9 @@ def register_routes(app):
                     "last_received_sort": record.last_received.isoformat()
                     if record.last_received
                     else "",
-                    "eligible": is_one_click_eligible(record),
-                    "unsubscribe": sel.get("unsubscribe", True),
-                    "archive": sel.get("archive", True),
+                    "eligible": eligible,
+                    "unsubscribe": sel.get("unsubscribe", default_on),
+                    "archive": sel.get("archive", default_on),
                     "trash": sel.get("trash", False),
                 }
             )

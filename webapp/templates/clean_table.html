@@ -1,10 +1,66 @@
 {% extends "base.html" %}
 {% block title %}Review senders{% endblock %}
 {% block body %}
+{% macro sender_table(group_rows, group) %}
+<table class="sender-table" data-group="{{ group }}">
+  <thead>
+    <tr>
+      <th>Sender</th>
+      <th>Email</th>
+      <th>Count</th>
+      <th>Last received</th>
+      <th>
+        Unsubscribe
+        {% if group != 'other' %}
+        <div class="col-toggle" data-col="unsubscribe">
+          <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
+          <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
+        </div>
+        {% endif %}
+      </th>
+      <th>
+        Archive
+        <div class="col-toggle" data-col="archive">
+          <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
+          <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
+        </div>
+      </th>
+      <th>
+        Trash
+        <div class="col-toggle" data-col="trash">
+          <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
+          <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
+        </div>
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in group_rows %}
+    <tr data-name="{{ row.display_name|lower }}" data-date="{{ row.last_received_sort }}" data-count="{{ row.count }}">
+      <td>{{ row.display_name }}</td>
+      <td>{{ row.email }}</td>
+      <td>{{ row.count }}</td>
+      <td>{{ row.last_received }}</td>
+      <td>
+        {% if group == 'other' %}
+        <span class="badge">not one-click eligible</span>
+        {% else %}
+        <input type="checkbox" class="toggle-unsubscribe" name="row-{{ row.index }}-unsubscribe" {% if row.unsubscribe %}checked{% endif %}>
+        {% endif %}
+      </td>
+      <td><input type="checkbox" class="toggle-archive" name="row-{{ row.index }}-archive" {% if row.archive %}checked{% endif %}></td>
+      <td><input type="checkbox" class="toggle-trash" name="row-{{ row.index }}-trash" {% if row.trash %}checked{% endif %}></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
 <a href="{{ url_for('restart') }}" class="back-link">Restart</a>
 <img id="table-peeker" class="table-peeker" src="" alt="">
 <h1>Review senders</h1>
 <p class="table-intro">{{ rows|length }} senders found. Choose an action for each, then click "Feed".</p>
+
+<p class="callout-danger">Please review each address before acting - The tables may include important senders</p>
 
 <div class="sort-controls">
   Sort by:
@@ -16,53 +72,18 @@
 <form method="post" action="{{ url_for('confirm_collect') }}" id="clean-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="table-card">
-  <table id="sender-table">
-    <thead>
-      <tr>
-        <th>Sender</th>
-        <th>Email</th>
-        <th>Count</th>
-        <th>Last received</th>
-        <th>
-          Unsubscribe
-          <div class="col-toggle" data-col="unsubscribe">
-            <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
-            <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
-          </div>
-        </th>
-        <th>
-          Archive
-          <div class="col-toggle" data-col="archive">
-            <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
-            <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
-          </div>
-        </th>
-        <th>
-          Trash
-          <div class="col-toggle" data-col="trash">
-            <button type="button" class="chip-btn chip-btn-small" data-value="on">All on</button>
-            <button type="button" class="chip-btn chip-btn-small" data-value="off">All off</button>
-          </div>
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in rows %}
-      <tr data-name="{{ row.display_name|lower }}" data-date="{{ row.last_received_sort }}" data-count="{{ row.count }}">
-        <td>{{ row.display_name }}</td>
-        <td>
-          {{ row.email }}
-          {% if not row.eligible %}<span class="badge">not one-click eligible</span>{% endif %}
-        </td>
-        <td>{{ row.count }}</td>
-        <td>{{ row.last_received }}</td>
-        <td><input type="checkbox" class="toggle-unsubscribe" name="row-{{ loop.index0 }}-unsubscribe" {% if row.unsubscribe %}checked{% endif %}></td>
-        <td><input type="checkbox" class="toggle-archive" name="row-{{ loop.index0 }}-archive" {% if row.archive %}checked{% endif %}></td>
-        <td><input type="checkbox" class="toggle-trash" name="row-{{ loop.index0 }}-trash" {% if row.trash %}checked{% endif %}></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+    <div class="sender-group">
+      <h2 class="sender-group-title">Bulk senders</h2>
+      {{ sender_table(rows|selectattr('eligible')|list, 'bulk') }}
+    </div>
+    <div class="sender-group">
+      <h2 class="sender-group-title">Other senders</h2>
+      <div class="sender-group-callout-row">
+        <p class="callout-warning">These senders couldn't be auto-unsubscribed. They may include
+           personal contacts or non-standard mailing lists - please review before acting.</p>
+      </div>
+      {{ sender_table(rows|rejectattr('eligible')|list, 'other') }}
+    </div>
   </div>
 
   <div class="scope-control">

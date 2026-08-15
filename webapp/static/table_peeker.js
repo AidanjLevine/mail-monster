@@ -1,6 +1,11 @@
 document.addEventListener('DOMContentLoaded', function () {
   var peeker = document.getElementById('table-peeker');
-  var tableEl = document.getElementById('sender-table');
+  // Anchors to .table-card, not a single <table>, since the sender list is now
+  // split into two separate <table> elements (Bulk / Other groups). .table-card
+  // has zero padding and both tables are full-width with no side margin, so its
+  // left/right edges are identical to either table's -- and its bottom correctly
+  // spans the combined height of both groups for buildSpots() below.
+  var tableEl = document.querySelector('.table-card');
   if (!peeker || !tableEl) return;
 
   var IMG = '/static/img/';

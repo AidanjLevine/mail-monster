@@ -153,7 +153,7 @@ h1 {
 
 h2 {
   font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: 500;
   margin-top: 2rem;
   font-family: var(--font-display);
 }
@@ -198,6 +198,39 @@ input[type="checkbox"]:hover, input[type="radio"]:hover {
   padding: 0.85rem 1.1rem;
   margin: 1rem 0;
   color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+.callout-danger {
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1.1rem;
+  margin: 1rem 0;
+  color: var(--color-danger-text);
+  font-size: 0.9rem;
+}
+
+.sender-group-callout-row {
+  /* The strip the callout box sits inside -- matches the surrounding
+     sender-group title band and table header cells via the same theme-aware
+     surface variable (not a hardcoded color), so it's correct in both light
+     and dark mode. flow-root contains the callout's own margin so this strip's
+     background actually covers that inset space instead of the margin
+     collapsing straight through to the title/table above and below. */
+  background: var(--color-surface-alt);
+  display: flow-root;
+}
+
+.callout-warning {
+  /* Its own original fill -- distinct from the surrounding strip above. */
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1.1rem;
+  margin: 0 1rem; /* horizontal inset vs. the other full-width callouts, so it
+                      doesn't touch the table's own left/right edges */
+  color: var(--color-warning-text);
   font-size: 0.9rem;
 }
 
@@ -292,7 +325,7 @@ td {
 }
 
 thead th {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-muted);
   font-size: 0.76rem;
   text-transform: uppercase;
@@ -303,21 +336,23 @@ thead th {
   font-family: var(--font-display);
 }
 
-/* .table-card no longer clips overflow, so its rounded corners are recreated
-   directly on the corner cells instead of relying on overflow:hidden. */
-thead th:first-child {
+/* .table-card no longer clips overflow (needed so long emails can never get
+   silently clipped -- see td { overflow-wrap } above), so its rounded corners
+   are recreated directly on the corner elements instead of relying on
+   overflow:hidden. The sender list is now two stacked groups (Bulk/Other),
+   each with its own title band above its own table, so the true top of the
+   card is the FIRST group's title band, and the true bottom is the LAST
+   group's last row -- not thead/tbody generically. */
+.sender-group:first-child .sender-group-title {
   border-top-left-radius: var(--radius-lg);
-}
-
-thead th:last-child {
   border-top-right-radius: var(--radius-lg);
 }
 
-tbody tr:last-child td:first-child {
+.sender-group:last-child tbody tr:last-child td:first-child {
   border-bottom-left-radius: var(--radius-lg);
 }
 
-tbody tr:last-child td:last-child {
+.sender-group:last-child tbody tr:last-child td:last-child {
   border-bottom-right-radius: var(--radius-lg);
 }
 
@@ -329,18 +364,28 @@ tbody tr:hover {
   background: var(--color-surface-alt);
 }
 
-tbody tr:last-child td {
+.sender-group:last-child tbody tr:last-child td {
   border-bottom: none;
 }
 
-#sender-table td:nth-child(3),
-#sender-table th:nth-child(3) {
+.sender-group-title {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface-alt);
+  font-family: var(--font-display);
+}
+
+.sender-table td:nth-child(3),
+.sender-table th:nth-child(3) {
   text-align: right;
 }
 
-#sender-table td:nth-child(5), #sender-table th:nth-child(5),
-#sender-table td:nth-child(6), #sender-table th:nth-child(6),
-#sender-table td:nth-child(7), #sender-table th:nth-child(7) {
+.sender-table td:nth-child(5), .sender-table th:nth-child(5),
+.sender-table td:nth-child(6), .sender-table th:nth-child(6),
+.sender-table td:nth-child(7), .sender-table th:nth-child(7) {
   text-align: center;
 }
 
@@ -433,7 +478,7 @@ tbody tr:last-child td {
    "Warning:" <strong> is NOT included here -- it stays on the body font. */
 .scope-control p strong,
 .page-instructions li strong {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .scope-control label {
