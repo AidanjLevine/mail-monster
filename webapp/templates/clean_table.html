@@ -37,13 +37,18 @@
   <tbody>
     {% for row in group_rows %}
     <tr data-name="{{ row.display_name|lower }}" data-date="{{ row.last_received_sort }}" data-count="{{ row.count }}">
-      <td>{{ row.display_name }}</td>
+      <td>
+        {{ row.display_name }}
+        {% if row.prior_actions %}<div class="row-history-note">Previously {{ row.prior_actions|join(', ') }}</div>{% endif %}
+      </td>
       <td>{{ row.email }}</td>
       <td>{{ row.count }}</td>
       <td>{{ row.last_received }}</td>
       <td>
         {% if group == 'other' %}
-        <span class="badge">not one-click eligible</span>
+        <span class="badge badge-warning">not one-click eligible</span>
+        {% elif row.already_unsubscribed %}
+        <span class="badge badge-success">already unsubscribed</span>
         {% else %}
         <input type="checkbox" class="toggle-unsubscribe" name="row-{{ row.index }}-unsubscribe" {% if row.unsubscribe %}checked{% endif %}>
         {% endif %}

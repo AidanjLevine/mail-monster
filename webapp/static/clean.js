@@ -70,6 +70,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var table = btn.closest('.sender-table');
       getRows(table).forEach(function (row) {
         var checkbox = row.querySelector('.toggle-' + col);
+        // A row can now lack the unsubscribe checkbox even within the Bulk
+        // table (already-unsubscribed senders show a badge instead) -- skip
+        // rows that don't have this particular toggle.
+        if (!checkbox) return;
         checkbox.checked = value;
         if (value && (col === 'archive' || col === 'trash')) {
           var otherClass = col === 'archive' ? '.toggle-trash' : '.toggle-archive';

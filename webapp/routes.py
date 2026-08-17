@@ -1,18 +1,26 @@
 import io
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import redirect, render_template, request, send_file, session, url_for
 from googleapiclient.errors import HttpError
 
 from core import (
+    append_backlog_record,
+    append_unsubscribe_record,
     is_one_click_eligible,
+    load_backlog_records,
+    load_unsubscribe_records,
     plan_unsubscribes,
     preview_sweep,
     preview_sweep_by_ids,
     save_senders,
     scan_inbox,
+    sweep_sender,
+    sweep_sender_by_ids,
+    unsubscribe_one_click,
 )
 from core.auth import AuthError, get_service
+from core.backlog import PAST_TENSE
 
 from .state import create_run, delete_run, get_run, new_run_id
 
@@ -99,6 +107,19 @@ def register_routes(app):
 
         records = run["records"]
         selections = run.get("selections") or {}
+
+        # Already-acted-on detection: read-only pass over the existing audit logs,
+        # no Gmail calls. Only a genuinely successful/effective prior action counts
+        # -- a failed unsubscribe attempt or a 0-affected sweep shouldn't claim the
+        # sender was already handled.
+        already_unsubscribed = {
+            r["email"] for r in load_unsubscribe_records() if r.get("status") == "success"
+        }
+        prior_actions_by_email: dict[str, set[str]] = {}
+        for r in load_backlog_records():
+            if r.get("affected", 0) > 0:
+                prior_actions_by_email.setdefault(r["email"], set()).add(r["action"])
+
         rows = []
         for i, record in enumerate(records):
             sel = selections.get(record.email, {})
@@ -107,6 +128,9 @@ def register_routes(app):
             # Other senders default fully off so nothing acts on a possibly-personal
             # contact unless the user deliberately turns it on.
             default_on = eligible
+            prior_actions = sorted(
+                PAST_TENSE[a] for a in prior_actions_by_email.get(record.email, ())
+            )
             rows.append(
                 {
                     "index": i,
@@ -120,6 +144,8 @@ def register_routes(app):
                     if record.last_received
                     else "",
                     "eligible": eligible,
+                    "already_unsubscribed": record.email in already_unsubscribed,
+                    "prior_actions": prior_actions,
                     "unsubscribe": sel.get("unsubscribe", default_on),
                     "archive": sel.get("archive", default_on),
                     "trash": sel.get("trash", False),
@@ -236,15 +262,100 @@ def register_routes(app):
         if not run or not run.get("preview"):
             return redirect(url_for("home"))
 
-        # Stage A stub: the real unsubscribe/archive/trash actions are wired in Stage B.
-        # This records a placeholder result so the summary page can be fully exercised
-        # end to end before any real action is connected.
+        records = run["records"]
+        selections = run["selections"]
+        scope = run.get("scope", "full_inbox")
+        records_by_email = {r.email: r for r in records}
+
+        # Same target derivation confirm_preview_execute uses, re-run against the same
+        # unchanged selections -- what happens here matches what the preview showed.
+        unsubscribe_targets = [r for r in records if selections[r.email]["unsubscribe"]]
+        archive_targets = [r for r in records if selections[r.email]["archive"]]
+        trash_targets = [r for r in records if selections[r.email]["trash"]]
+
+        unsubscribed = []
+        unsubscribe_failures = []
+
+        for plan in plan_unsubscribes(unsubscribe_targets):
+            if plan.action != "unsubscribe":
+                # Not one-click eligible -- never attempted, never guessed at.
+                continue
+            record = records_by_email[plan.email]
+            result = unsubscribe_one_click(record)
+
+            append_unsubscribe_record({
+                "email": result.email,
+                "url": result.url,
+                "status": result.status,
+                "http_status": result.http_status,
+                "error": result.error,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+
+            if result.status == "success":
+                unsubscribed.append({"email": result.email, "display_name": record.display_name})
+            else:
+                unsubscribe_failures.append({
+                    "email": result.email,
+                    "display_name": record.display_name,
+                    "error": result.error or f"HTTP {result.http_status}",
+                })
+
+        archived = []
+        trashed = []
+
+        if archive_targets or trash_targets:
+            try:
+                service = get_service()
+            except AuthError as e:
+                return render_template("error.html", message=str(e))
+
+            def sweep(record, action):
+                try:
+                    if scope == "sample_only":
+                        result = sweep_sender_by_ids(service, record.email, record.message_ids, action)
+                    else:
+                        result = sweep_sender(service, record.email, action)
+                    return result.affected, result.errors
+                except HttpError as e:
+                    # A single sender's failure (e.g. during the inbox listing call,
+                    # which isn't covered by sweep_sender's own per-batch retry/catch)
+                    # must not abort the run for every other selected sender.
+                    return 0, [str(e)]
+
+            for record in archive_targets:
+                affected, errors = sweep(record, "archive")
+                append_backlog_record({
+                    "email": record.email,
+                    "action": "archive",
+                    "affected": affected,
+                    "errors": errors,
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                })
+                archived.append({
+                    "email": record.email, "display_name": record.display_name,
+                    "count": affected, "errors": errors,
+                })
+
+            for record in trash_targets:
+                affected, errors = sweep(record, "trash")
+                append_backlog_record({
+                    "email": record.email,
+                    "action": "trash",
+                    "affected": affected,
+                    "errors": errors,
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                })
+                trashed.append({
+                    "email": record.email, "display_name": record.display_name,
+                    "count": affected, "errors": errors,
+                })
+
         run["results"] = {
-            "stubbed": True,
-            "unsubscribed": [],
-            "unsubscribe_failures": [],
-            "archived": [],
-            "trashed": [],
+            "unsubscribed": unsubscribed,
+            "unsubscribe_failures": unsubscribe_failures,
+            "archived": archived,
+            "trashed": trashed,
         }
 
         return redirect(url_for("summary"))

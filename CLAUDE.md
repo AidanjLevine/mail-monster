@@ -40,10 +40,14 @@ unsubscribing, archiving, and trashing). It binds to 127.0.0.1 only and is never
 exposed on a public host. CSRF protection (Flask-WTF) covers every state-changing POST.
 A rescan through the web UI overwrites senders.json exactly like the CLI does; the
 append-only audit logs (filters_created.json, unsubscribed.json, backlog_swept.json)
-are untouched by a rescan. The final action-execution step (/confirm/run/execute) is
-currently a non-destructive stub while the surrounding flow is being built and tested;
-it will be wired to the real core actions in a later step, at which point this note
-should be updated.
+are untouched by a rescan. The final action-execution step (/confirm/run/execute) now
+performs real actions: it calls the same tested core functions the CLIs use
+(unsubscribe_one_click, sweep_sender / sweep_sender_by_ids), respecting the chosen
+scope and each sender's selections exactly as the confirmation preview showed them.
+Every result is appended to the existing audit logs (unsubscribed.json,
+backlog_swept.json) via the existing incremental-append functions, one sender at a
+time, so an interrupted run is still logged. A single sender's failure does not abort
+the rest of the run.
 
 The web UI's confirmation page offers a scope choice for archive/trash actions:
 - Full inbox (default): acts on every message currently in the inbox from a selected
@@ -105,9 +109,11 @@ not rewrite existing core logic.
   --dry-run, which acts on nothing but still shows live counts).
 - Phase 5 (the web UI) adds no scope beyond phase 4's. The Flask server must only
   ever bind to 127.0.0.1, never 0.0.0.0 or any public interface. Every state-changing
-  route requires a valid CSRF token. The action-execution step is currently a stub;
-  do not wire it to real unsubscribe/archive/trash calls without explicit
-  instruction to do so.
+  route requires a valid CSRF token. The action-execution step (/confirm/run/execute)
+  is wired to real unsubscribe/archive/trash calls via the same tested core functions
+  as the CLIs. Archive-default/trash-opt-in and the typed-TRASH confirmation gate
+  (enforced in /confirm/run/start, before execute is ever reached) still apply; no
+  batchDelete or messages.delete is used anywhere in this path.
 
 ## Working preferences
 - Keep changes concise and targeted, one issue at a time rather than large rewrites.

@@ -8,12 +8,6 @@
        alt="Mail Monster, sleeping" width="180" height="180">
 </div>
 
-{% if results.stubbed %}
-  <p class="callout-info">Stage A build: actions were not actually performed yet. This is a
-     placeholder summary to verify the flow end to end before real actions are wired
-     up.</p>
-{% endif %}
-
 <div class="stats-box">
   <p>{{ results.unsubscribed|length }} senders scared off</p>
   <p>{{ results.archived|sum(attribute='count') }} messages stashed</p>

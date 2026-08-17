@@ -28,6 +28,16 @@
   --color-yellow: #ffd24d;
   --color-yellow-hover: color-mix(in srgb, var(--color-yellow) 85%, black);
 
+  /* Narrowly-scoped exception to the 3-color palette above: green, reused only
+     for the "already unsubscribed" badge (a genuinely distinct completed/
+     success state that doesn't fit blue/coral/yellow's roles). Not a general
+     --color-success alias -- deliberately not reintroducing green as a
+     site-wide semantic role. */
+  --color-unsubscribed: #57c78a;
+  --color-unsubscribed-bg: color-mix(in srgb, var(--color-unsubscribed) 12%, white);
+  --color-unsubscribed-border: color-mix(in srgb, var(--color-unsubscribed) 35%, white);
+  --color-unsubscribed-text: color-mix(in srgb, var(--color-unsubscribed) 55%, black);
+
   /* Semantic aliases -- components reference these, not raw color names */
   --color-primary: var(--color-blue);
   --color-primary-hover: var(--color-blue-hover);
@@ -121,6 +131,12 @@
     --color-info-text: color-mix(in srgb, var(--color-blue) 55%, white);
     --color-danger-text: color-mix(in srgb, var(--color-coral) 55%, white);
     --color-warning-text: color-mix(in srgb, var(--color-yellow) 55%, white);
+
+    /* Same treatment for the narrowly-scoped green badge (verified 6.23:1
+       against its own tint background). */
+    --color-unsubscribed-bg: color-mix(in srgb, var(--color-unsubscribed) 22%, var(--color-surface));
+    --color-unsubscribed-border: color-mix(in srgb, var(--color-unsubscribed) 40%, var(--color-surface));
+    --color-unsubscribed-text: color-mix(in srgb, var(--color-unsubscribed) 55%, white);
 
     /* Darker/more opaque than light mode's shadows -- a light-grey shadow at
        low opacity barely registers against an already-dark surface. */
@@ -397,12 +413,29 @@ tbody tr:hover {
   display: inline-block;
   font-size: 0.72rem;
   font-weight: 500;
-  color: var(--color-warning-text);
-  background: var(--color-warning-bg);
-  border: 1px solid var(--color-warning-border);
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
   margin-left: 0.4rem;
+  border: 1px solid transparent;
+}
+
+.badge-warning {
+  color: var(--color-warning-text);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.badge-success {
+  color: var(--color-unsubscribed-text);
+  background: var(--color-unsubscribed-bg);
+  border-color: var(--color-unsubscribed-border);
+}
+
+.row-history-note {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  margin-top: 0.2rem;
 }
 
 .col-toggle {
